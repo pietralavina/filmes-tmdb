@@ -16,6 +16,7 @@ const routes = [
     name: 'TV',
     component: () => import('../views/TvView.vue'),
   },
+  
 ];
 
 const router = createRouter({
