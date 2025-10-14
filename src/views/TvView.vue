@@ -9,9 +9,11 @@ const isLoading = ref(false)
 import { useGenreStore } from '@/stores/genre'
 const genreStore = useGenreStore()
 
+import { useRouter } from 'vue-router'
+const router = useRouter()
+
 const genres = ref([])
 const tvShow = ref([])
-const getGenreName = (id) => genres.value.find((genre) => genre.id === id).name
 const formatDate = (date) => new Date(date).toLocaleDateString('pt-BR')
 
 onMounted(async () => {
@@ -22,6 +24,7 @@ onMounted(async () => {
 })
 
 const listTvShows = async (genreId) => {
+  genreStore.setCurrentGenreId(genreId)
   isLoading.value = true
   const response = await api.get('discover/tv', {
     params: {
@@ -32,6 +35,11 @@ const listTvShows = async (genreId) => {
   tvShow.value = response.data.results
   isLoading.value = false
 }
+
+function openTvShow(tvId) {
+  router.push({ name: 'TvShowDetails', params: { tvId } });
+}
+
 </script>
 
 <template>
@@ -42,6 +50,7 @@ const listTvShows = async (genreId) => {
       :key="genre.id"
       @click="listTvShows(genre.id)"
       class="genre-item"
+      :class="{ active: genre.id === genreStore.currentGenreId }"
     >
       {{ genre.name }}
     </li>
@@ -49,14 +58,24 @@ const listTvShows = async (genreId) => {
   <Loading v-model:active="isLoading" :is-full-page="true" />
   <div class="tv-list">
     <div v-for="tv in tvShow" :key="tv.id" class="tv-card">
-      <img :src="`https://image.tmdb.org/t/p/w500${tv.poster_path}`" :alt="tv.name" />
+      <img
+        :src="`https://image.tmdb.org/t/p/w500${tv.poster_path}`"
+        :alt="tv.name"
+        @click="openTvShow(tv.id)"
+      />
+
       <div class="tv-details">
         <p class="tv-title">{{ tv.name }}</p>
         <p class="tv-original-name">{{ tv.original_name }}</p>
         <p class="tv-release-date">{{ formatDate(tv.first_air_date) }}</p>
         <p class="tv-genres">
-          <span v-for="genre_id in tv.genre_ids" :key="genre_id" @click="listTvShows(genre_id)">
-            {{ getGenreName(genre_id) }}
+          <span
+            v-for="genre_id in tv.genre_ids"
+            :key="genre_id"
+            @click="listTvShows(genre_id)"
+            :class="{ active: genre_id === genreStore.currentGenreId }"
+          >
+            {{ genreStore.getGenreName(genre_id) }}
           </span>
         </p>
       </div>
@@ -143,5 +162,15 @@ const listTvShows = async (genreId) => {
   cursor: pointer;
   background-color: #455a08;
   box-shadow: 0 0 0.5rem #748708;
+}
+
+.active {
+  background-color: #67b086;
+  font-weight: bolder;
+}
+.tv-genres span.active {
+  background-color: #abc322;
+  color: #000;
+  font-weight: bolder;
 }
 </style>
